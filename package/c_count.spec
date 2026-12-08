@@ -1,11 +1,11 @@
-Summary: c_count - C-language line counter
-# $Id: c_count.spec,v 1.17 2025/10/01 23:51:30 tom Exp $
+Summary: C-language line counter
+# $Id: c_count.spec,v 1.20 2026/12/08 13:33:47 tom Exp $
 Name: c_count
-Version: 7.25
+Version: 7.26
 Release: 1
 License: MIT
 Group: Applications/Development
-URL: ftp://invisible-island.net/%{name}
+URL: https://invisible-island.net/%{name}
 Source0: %{name}-%{version}.tgz
 Vendor: Thomas E. Dickey
 Packager: Thomas E. Dickey <dickey@invisible-island.net>
@@ -50,8 +50,8 @@ strip $RPM_BUILD_ROOT%{_bindir}/%{name}
 %changelog
 # each patch should add its ChangeLog entries here
 
-* Wed Oct 01 2025 Thomas E. Dickey
-- testing c_count 7.25-1
+* Tue Dec 08 2026 Thomas E. Dickey
+- testing c_count 7.26-1
 
 * Fri May 11 2018 Thomas Dickey
 - suppress debug-symbols

@@ -1,4 +1,4 @@
-MANIFEST for c_count, version v7_25
+MANIFEST for c_count, version v7_26
 --------------------------------------------------------------------------------
 MANIFEST                        this file
 CHANGES                         extracted change-log from c_count.c
@@ -22,7 +22,6 @@ package/c_count.nsi             build-script
 package/c_count.spec            RPM build-script for c_count
 package/debian                  subdirectory
 package/debian/changelog        debian build script
-package/debian/compat           debian build script
 package/debian/control          debian build script
 package/debian/copyright        debian build script
 package/debian/docs             debian build script

@@ -3,6 +3,7 @@
  * Author:	T.E.Dickey
  * Created:	04 Dec 1985
  * Modified:
+ *		08 Dec 2026, cppcheck
  *		02 Feb 2025, stricter gcc15 warnings.
  *		15 Dec 2013, ensure that parse-state returns to "code" after a
  *			     comment is completed.  Extend parsing for numbers
@@ -102,7 +103,7 @@
 #include "patchlev.h"
 
 #ifndef	NO_IDENT
-static const char Id[] = "$Id: c_count.c,v 7.63 2025/02/02 22:08:45 tom Exp $";
+static const char Id[] = "$Id: c_count.c,v 7.64 2026/12/08 13:52:38 tom Exp $";
 #endif
 
 #include <stdio.h>
@@ -224,7 +225,6 @@ typedef struct {
     long flags_2long;		/* too-long identifiers */
     /* statement-counts */
     long stmts_total;
-    long stmts_latch;
     /* miscellaneous */
     long nesting_lvl;		/* {} nesting level */
     long top_lvl_blk;		/* top-level blocks */
@@ -287,6 +287,14 @@ static const char *dashes = "----------------";
 /************************************************************************
  *	local procedures						*
  ************************************************************************/
+
+static void
+failed(const char *msg)
+{
+    perror(msg);
+    exit(EXIT_FAILURE);
+}
+
 #if PRINT_ROUNDS_DOWN
 /*
  * When I compared output on Apollo SR10.1 with SunOS 4.1.1, I found that
@@ -350,7 +358,7 @@ ratio(const char *text, long num, long den)
 }
 
 static void
-summarize_lines(STATS * p)
+summarize_lines(const STATS * p)
 {
     long den = p->lines_total;
 
@@ -372,7 +380,7 @@ summarize_lines(STATS * p)
 }
 
 static void
-summarize_chars(STATS * p)
+summarize_chars(const STATS * p)
 {
     long den = p->chars_total;
 
@@ -392,7 +400,7 @@ summarize_chars(STATS * p)
 }
 
 static void
-summarize_names(STATS * p)
+summarize_names(const STATS * p)
 {
     new_summary();
     if (spreadsheet) {
@@ -408,7 +416,7 @@ summarize_names(STATS * p)
 }
 
 static void
-summarize_stats(STATS * p)
+summarize_stats(const STATS * p)
 {
     new_summary();
     ratio("comment:code", p->chars_notes, p->chars_prepro + p->chars_code);
@@ -420,7 +428,7 @@ summarize_stats(STATS * p)
 }
 
 static void
-summarize_bloks(STATS * p)
+summarize_bloks(const STATS * p)
 {
     new_summary();
     if (spreadsheet) {
@@ -438,7 +446,7 @@ summarize_bloks(STATS * p)
 }
 
 static void
-show_totals(STATS * p)
+show_totals(const STATS * p)
 {
     if (opt_line)
 	summarize_lines(p);
@@ -453,11 +461,8 @@ show_totals(STATS * p)
 }
 
 static void
-summarize(STATS * p, int mark, int name)
+summarize(const STATS * p, int mark, int name)
 {
-    char errors[80];
-    int c = 0;
-
     newsum = FALSE;
     if (spreadsheet) {
 	PRINTF("%ld%s%ld%s",
@@ -465,6 +470,8 @@ summarize(STATS * p, int mark, int name)
 	       p->stmts_total, comma);
     } else {
 	int showed_stmts = FALSE;
+	int c = 0;
+	char errors[80];
 
 	/* show line- and statement-numbers */
 	PRINTF("%*ld ",
@@ -479,13 +486,13 @@ summarize(STATS * p, int mark, int name)
 	/* show block-level */
 	if (verbose > 1 || (opt_blok && !opt_all)) {
 	    if ((name || !mark)
-		|| (mark && (p->top_lvl_blk != Old.top_lvl_blk)))
+		|| (p->top_lvl_blk != Old.top_lvl_blk))
 		PRINTF("  %5ld ", p->top_lvl_blk);
 	    else
 		PRINTF("%8s", " ");
 	    if (name || !mark)
 		PRINTF(" %5ld  ", p->max_blk_lvl + 1);
-	    else if (mark && (p->nesting_lvl != Old.nesting_lvl))
+	    else if (p->nesting_lvl != Old.nesting_lvl)
 		PRINTF(" %5ld  ", p->nesting_lvl + 1);
 	    else
 		PRINTF("%8s", " ");
@@ -629,14 +636,17 @@ Token(int c)
     static size_t used = 0;
     static size_t have = 0;
     static TSTATE tstate = tNone;
-    static char exponents[] = "eE";
-    static char suffixes[] = "uUlL";
+    static const char exponents[] = "eE";
+    static const char suffixes[] = "uUlL";
 
     PSTATE bstate = pstate;
     int j = 0;
 
-    if (bfr == NULL)
+    if (bfr == NULL) {
 	bfr = malloc(have = 80);
+	if (bfr == NULL)
+	    failed("malloc");
+    }
 
     if (tstate == tNone) {
 	tstate = guessToken(c);
@@ -648,8 +658,12 @@ Token(int c)
 	    int word_length = 0;
 	    One.words_total++;
 	    do {
-		if (used + 2 >= have)
-		    bfr = realloc(bfr, have *= 2);
+		if (used + 2 >= have) {
+		    char *tmp = realloc(bfr, have *= 2);
+		    if (tmp == NULL)
+			failed("realloc");
+		    bfr = tmp;
+		}
 		bfr[used++] = (char) c;
 		word_length++;
 		c = inFile();
@@ -697,8 +711,12 @@ Token(int c)
 	    }
 
 	    for (;;) {
-		if (used + 4 >= have)
-		    bfr = realloc(bfr, have = (2 * (used + 2)));
+		if (used + 4 >= have) {
+		    char *tmp = realloc(bfr, have = (2 * (used + 2)));
+		    if (tmp == NULL)
+			failed("realloc");
+		    bfr = tmp;
+		}
 		bfr[used++] = (char) c;
 		c = inFile();
 		if (c <= 0) {
@@ -823,11 +841,11 @@ countChar(int ch)
 	 */
 	if (verbose) {
 	    if (big_used + 4 >= big_size) {
-		big_line = realloc(big_line, big_size *= 2);
-		if (big_line == NULL) {
-		    perror("realloc");
-		    exit(EXIT_FAILURE);
+		char *tmp = realloc(big_line, big_size *= 2);
+		if (tmp == NULL) {
+		    failed("realloc");
 		}
+		big_line = tmp;
 	    }
 	    if (wrote_last == '\r' && ch != '\n') {
 		big_line[big_used - 1] = '^';
@@ -945,7 +963,7 @@ countChar(int ch)
  * Process a single file:
  */
 static void
-doFile(char *name)
+doFile(const char *name)
 {
     int c;
     int topblock = FALSE;
@@ -1129,9 +1147,10 @@ static int
 Escape(void)
 {
     int c = inFile();
-    int digits = 0;
 
     if (c != EOF) {
+	int digits = 0;
+
 	if (isoctal(c)) {
 	    while (isoctal(c) && digits < ESC_OCTAL) {
 		digits++;
@@ -1157,7 +1176,7 @@ Escape(void)
  * RCS history mechanism.
  */
 static void
-Disregard(char *lo, char *hi)
+Disregard(const char *lo, const char *hi)
 {
     while (lo <= hi) {
 	if (isalnum(UCH(*lo))) {
@@ -1176,7 +1195,7 @@ Disregard(char *lo, char *hi)
 #define	SKIP(p)	while (isspace(UCH(*p)))	p++;
 
 static int
-strbcmp(char *a, char *b)
+strbcmp(const char *a, const char *b)
 {
     int cmp;
 
@@ -1216,13 +1235,12 @@ filter_history(int first)
 	revision,
 	contents
     } HSTATE;
-    static const char *CMS_ = "DEC/CMS REPLACEMENT HISTORY,";
     static HSTATE hstate = unknown;
     static char buffer[BUFSIZ];
     static char prefix[BUFSIZ];
     static size_t len;
 
-    char *s, *d, *t;
+    char *s, *d;
 
     int c = inFile();
 
@@ -1234,7 +1252,10 @@ filter_history(int first)
 	buffer[len++] = (char) c;
 	buffer[len] = EOS;
     }
+
     if (c == '\n') {
+	static const char *CMS_ = "DEC/CMS REPLACEMENT HISTORY,";
+
 	/* try to find CMS bracketing comment */
 	len = strlen(CMS_);
 	for (s = buffer; *s; s++) {
@@ -1253,6 +1274,7 @@ filter_history(int first)
 	} else if (hstate == unknown) {
 	    s = buffer;
 	    while ((d = strchr(s, '$')) != NULL) {
+		const char *t;
 		s = d + 1;
 		if (!strncmp(d, "$Log", (size_t) 4)
 		    && (t = strchr(s, '$')) != NULL) {
@@ -1443,6 +1465,8 @@ main(int argc, char **argv)
     _setargv(&argc, &argv);
 #endif
     quotvec = typeCalloc(char *, (size_t) argc);
+    if (quotvec == NULL)
+	failed("calloc");
     while ((j = getopt(argc, argv, OPTIONS)) != EOF) {
 	switch (j) {
 	case 'b':

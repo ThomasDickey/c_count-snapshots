@@ -1,10 +1,10 @@
-; $Id: c_count.nsi,v 1.13 2025/10/01 23:31:32 tom Exp $
+; $Id: c_count.nsi,v 1.14 2026/12/08 12:04:53 tom Exp $
 ; Script generated with the Venis Install Wizard
 
 ; Define your application name
 !define APPNAME "c_count"
 !define VERSION_MAJOR "7"
-!define VERSION_MINOR "25"
+!define VERSION_MINOR "26"
 !define VERSION "${VERSION_MAJOR}.${VERSION_MINOR}"
 !define APPNAMEANDVERSION "${APPNAME} ${VERSION}"
 
